@@ -1,0 +1,41 @@
+pipeline {
+    agent any
+
+    environment {
+        IMAGE_NAME = "ruhith4554/my-node-app"
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git 'https://github.com/Groovy/my-node-app.git'
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                sh "docker build -t ${Groovy}:${Groovy} ."
+            }
+        }
+
+        stage('Push to DockerHub') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'ruhith09', usernameVariable: 'ruhith4554', passwordVariable: 'DOCKER_PASSWORD')]) {
+                    sh '''
+                        echo "$DOCKER_PASSWORD" | docker login -u "ruhith4554" --password-stdin
+                        docker push ${Groovy}:${Groovy}
+                    '''
+                }
+            }
+        }
+
+        stage('Deploy Container') {
+            steps {
+                sh '''
+                    docker rm -f jenkins-docker-app || true
+                    docker run -d --name jenkins-docker-app -p 3000:3000 ${Groovy}:${Groovy}
+                '''
+            }
+        }
+    }
+}
